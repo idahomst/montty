@@ -140,8 +140,12 @@ pub(in crate::window) fn paint_panel(
     }
     let first = title_y + bm.cell_h + bm.pad;
     let visible = panel.visible_lines(r, bm);
+    let link = panel.link.map(|i| panel.lines[i].as_str());
     for (i, row) in panel.body_rows(visible).into_iter().enumerate() {
         let (text, color) = match (row, more_text(row)) {
+            (PanelRow::Line(l), _) if link.is_some_and(|k| std::ptr::eq(k, l)) => {
+                (l.to_string(), theme::ACCENT)
+            }
             (PanelRow::Line(l), _) => (l.to_string(), theme::TEXT),
             (_, marker) => (marker.unwrap_or_default(), theme::TEXT_DIM),
         };
@@ -554,9 +558,12 @@ mod tests {
         assert_eq!(p.labels[1].text, "↑ 6 more");
         assert_eq!(p.labels[1].color, to_rgb(TEXT_DIM));
         assert_eq!(p.labels[2].text, "line 6");
-        // A short panel shows everything.
+        // A short panel shows everything (title and 5 lines); its link is in the accent.
         let p = paint_panel(&about_panel(), 800, 600, &bm, 1);
-        assert_eq!(p.labels.len(), 3);
+        assert_eq!(p.labels.len(), 6);
+        assert_eq!(p.labels[4].text, "https://github.com/idahomst/montty");
+        assert_eq!(p.labels[4].color, to_rgb(ACCENT));
+        assert_eq!(p.labels[5].color, to_rgb(TEXT));
     }
 
     #[test]

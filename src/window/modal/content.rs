@@ -219,14 +219,19 @@ pub(in crate::window) fn shortcuts_panel(bindings: &Bindings) -> InfoPanel {
     )
 }
 
+/// Version, what montty is, where it lives (a link) and its license.
 pub(in crate::window) fn about_panel() -> InfoPanel {
     InfoPanel::new(
         "About montty",
         vec![
             format!("montty {}", env!("CARGO_PKG_VERSION")),
-            "A tiling terminal without GTK/Qt".into(),
+            "A tiling terminal emulator inspired by Tilix".into(),
+            String::new(),
+            env!("CARGO_PKG_REPOSITORY").into(),
+            format!("{} License", env!("CARGO_PKG_LICENSE")),
         ],
     )
+    .with_link(3)
 }
 
 /// The tab's user title after a rename commits `text` (trimmed). Empty text
@@ -580,9 +585,13 @@ mod tests {
             p.lines,
             [
                 format!("montty {}", env!("CARGO_PKG_VERSION")),
-                "A tiling terminal without GTK/Qt".to_string(),
+                "A tiling terminal emulator inspired by Tilix".to_string(),
+                String::new(),
+                "https://github.com/idahomst/montty".to_string(),
+                "MIT License".to_string(),
             ]
         );
+        assert_eq!(p.link, Some(3));
     }
 
     #[test]

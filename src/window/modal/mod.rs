@@ -511,10 +511,16 @@ impl Window {
     /// under it is highlighted (a redraw only when that changes). Nothing else
     /// reacts.
     pub(super) fn modal_pointer_moved(&mut self) {
-        self.set_cursor_icon(CursorIcon::Default);
         let (x, y) = self.mouse.pos();
         let (w, h) = self.size_px();
         let bm = self.bar_metrics();
+        let over_link =
+            matches!(&self.modal, Modal::Panel(p) if p.link_at(w, h, &bm, x, y).is_some());
+        self.set_cursor_icon(if over_link {
+            CursorIcon::Pointer
+        } else {
+            CursorIcon::Default
+        });
         let changed = match &mut self.modal {
             Modal::Menu { menu, .. } => {
                 let before = menu.selected();
@@ -557,7 +563,11 @@ impl Window {
             },
             Modal::Panel(panel) => {
                 let (w, h) = self.size_px();
-                if !panel.rect(w, h, &bm).contains(x, y) {
+                if button == MouseButton::Left
+                    && let Some(url) = panel.link_at(w, h, &bm, x, y)
+                {
+                    super::links::open_detached(url.as_ref());
+                } else if !panel.rect(w, h, &bm).contains(x, y) {
                     self.set_modal(Modal::None);
                 }
             }
