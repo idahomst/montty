@@ -10,6 +10,8 @@ pub struct InfoPanel {
     pub lines: Vec<String>,
     /// First body line shown; the title never scrolls.
     pub scroll: usize,
+    /// The body line that is a URL: drawn as a link, a click opens it.
+    pub link: Option<usize>,
 }
 
 /// One body row as drawn: a line, or a marker standing in for the rows
@@ -39,7 +41,35 @@ impl InfoPanel {
             title: title.into(),
             lines,
             scroll: 0,
+            link: None,
         }
+    }
+
+    /// Body line `i` is a URL: drawn as a link, a click opens it.
+    pub fn with_link(mut self, i: usize) -> Self {
+        self.link = (i < self.lines.len()).then_some(i);
+        self
+    }
+
+    /// The link's URL when (`x`, `y`) is over its text in a `win_w` × `win_h` window
+    /// (scrolled out or hidden under a marker, it is not there).
+    pub fn link_at(&self, win_w: i32, win_h: i32, bm: &BarMetrics, x: i32, y: i32) -> Option<&str> {
+        let i = self.link?;
+        let r = self.rect(win_w, win_h, bm);
+        let visible = self.visible_lines(r, bm);
+        // The rows borrow the lines: find this very string, not an equal one.
+        let row = self.body_rows(visible).into_iter().position(
+            |row| matches!(row, PanelRow::Line(l) if std::ptr::eq(l, self.lines[i].as_str())),
+        )?;
+        let top = r.y + 2 * bm.pad + bm.cell_h + row as i32 * bm.cell_h;
+        let text_w = (display_width(&self.lines[i]) as i32 * bm.cell_w).min(r.w - 2 * bm.pad);
+        let text = Rect {
+            x: r.x + bm.pad,
+            y: top,
+            w: text_w,
+            h: bm.cell_h,
+        };
+        text.contains(x, y).then_some(self.lines[i].as_str())
     }
 
     /// Whole body rows that fit in `rect` (as returned by `rect`) below the title.
@@ -208,5 +238,41 @@ mod tests {
         assert_eq!(p.body_rows(4)[3], Line(&l(9)));
         let p = panel(2);
         assert_eq!(p.body_rows(5), [Line(&l(0)), Line(&l(1))]);
+    }
+
+    #[test]
+    fn link_hit_on_its_text_only() {
+        let bm = BarMetrics::test();
+        let p = InfoPanel::new(
+            "About",
+            vec!["a much longer line".into(), "https://x".into()],
+        )
+        .with_link(1);
+        let r = p.rect(800, 600, &bm);
+        // Title row, then line 0, then the link: pad, title, pad, row 0.
+        let y = r.y + 2 * bm.pad + bm.cell_h + bm.cell_h + 1;
+        let x = r.x + bm.pad;
+        assert_eq!(p.link_at(800, 600, &bm, x, y), Some("https://x"));
+        // Past its 9 columns, on line 0, outside the panel: no link.
+        assert_eq!(p.link_at(800, 600, &bm, x + 9 * bm.cell_w, y), None);
+        assert_eq!(p.link_at(800, 600, &bm, x, y - bm.cell_h), None);
+        assert_eq!(p.link_at(800, 600, &bm, x - bm.pad - 1, y), None);
+        // No link line, or one past the end: never a hit.
+        let plain = InfoPanel::new("About", vec!["https://x".into()]);
+        assert_eq!(plain.link_at(800, 600, &bm, x, y - bm.cell_h), None);
+        assert_eq!(plain.with_link(5).link, None);
+    }
+
+    #[test]
+    fn link_scrolled_out_is_not_hit() {
+        let bm = BarMetrics::test();
+        let mut lines: Vec<String> = (0..100).map(|i| i.to_string()).collect();
+        lines[0] = "https://x".into();
+        let mut p = InfoPanel::new("T", lines).with_link(0);
+        let r = p.rect(800, 600, &bm);
+        let (x, y) = (r.x + bm.pad, r.y + 2 * bm.pad + bm.cell_h + 1);
+        assert_eq!(p.link_at(800, 600, &bm, x, y), Some("https://x"));
+        p.scroll = 10;
+        assert_eq!(p.link_at(800, 600, &bm, x, y), None);
     }
 }

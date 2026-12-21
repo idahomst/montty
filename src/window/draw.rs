@@ -23,7 +23,7 @@ use crate::term::colors::Rgb;
 use crate::term::snapshot::Highlights;
 use crate::ui::icons::{Icon, icon_shapes};
 use crate::ui::overlay::{Overlay, OverlayTarget};
-use crate::ui::scrollbar::scrollbar_thumb;
+use crate::ui::scrollbar::{scrollbar_thumb, widened};
 use crate::ui::text::display_width;
 use crate::ui::theme;
 use crate::ui::toast::{self, Toast, ToastSource};
@@ -182,7 +182,9 @@ impl Window {
         };
         self.renderer.draw_pane(&pane, &self.snapshot, fonts);
         let last_scroll = self.scrolled.get(&id).copied();
-        if scrollbar_visible(self.snapshot.display_offset, last_scroll, frame.began)
+        let shown = scrollbar_visible(self.snapshot.display_offset, last_scroll, frame.began)
+            || self.thumb_dragged(id);
+        if shown
             && let Some(thumb) = scrollbar_thumb(
                 rect,
                 lines,
@@ -191,8 +193,14 @@ impl Window {
                 self.scale,
             )
         {
+            let wide = self.thumb_wide(id);
+            let thumb = if wide {
+                widened(thumb, self.scale)
+            } else {
+                thumb
+            };
             let mut color = theme::TEXT_DIM;
-            color[3] = 0.6;
+            color[3] = if wide { 0.85 } else { 0.6 };
             self.renderer
                 .draw_rects(&[RectInstance { rect: thumb, color }]);
         }

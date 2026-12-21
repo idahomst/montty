@@ -206,7 +206,9 @@ trade-off: a logout is cancelled once (see the module comment in `src/macos_quit
   OSC 52 writes) is exposed; montty adds no emulation of its own.
 - Mouse: drag selects, double-click selects a word, triple-click a line, Alt+drag a block, Shift bypasses a program's
   mouse reporting, selecting copies to PRIMARY, middle click pastes it, right-click opens a pane menu (the four
-  splits, copy, paste) at the pointer, the wheel scrolls (alternate scroll on the alt screen).
+  splits, copy, paste) at the pointer, the wheel scrolls (alternate scroll on the alt screen). On macOS a three-finger
+  tap is a middle click: AppKit reports trackpad touches but no such gesture, so `macos_tap.rs` adds the touch
+  methods to winit's view and `input/tap.rs` recognizes the tap (three fingers, barely moving, up within 350 ms).
 - Ctrl+click (Cmd+click on macOS) on a URL or OSC 8 link opens it with `xdg-open` (`open` on macOS).
 - Kitty keyboard protocol (`kitty_keyboard`, default on): `alacritty_terminal` tracks and answers the flags;
   `input/kitty.rs` encodes keys for all five, so Shift+Enter and other modified keys reach agents distinctly (Claude
@@ -230,7 +232,9 @@ trade-off: a logout is cancelled once (see the module comment in `src/macos_quit
   from OSC 7501, OSC 9 or OSC 777, at most once per pane per 10 seconds. It uses the command, not a crate, to keep
   the dependency tree small; whether it pops up or sounds is the desktop's choice.
 - Bell: a visual flash, plus the window's urgency hint when it is not focused.
-- Scrollbar: a thin indicator shown while scrolled back.
+- Scrollbar: a thin overlay shown while scrolled back (and a second after a scroll), so it never takes a column from
+  the grid. While it shows it can be dragged; the grab strip along the pane's edge is wider than the thumb, so a
+  4 px thumb is still easy to hit.
 
 ## 12. Performance architecture
 

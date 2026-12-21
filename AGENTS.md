@@ -45,7 +45,7 @@ Top-level modules (`src/`):
 - `ui/`: pure chrome state and geometry, no GL: `topbar.rs`, `menu.rs`, `panel.rs`, `confirm.rs`, `findbar.rs`,
   `textfield.rs`, `toast.rs`, `overlay.rs`, `scrollbar.rs`, `icons.rs` (stroke geometry), `theme.rs`, `text.rs`.
 - `input/`: key to xterm bytes (`keys.rs`), kitty keyboard protocol encoding (`kitty.rs`), key-binding parsing and the
-  action table (`bindings.rs`), mouse reporting, paste.
+  action table (`bindings.rs`), mouse reporting, paste, the three-finger tap recognizer (`tap.rs`, used on macOS).
 - `notify.rs`: optional desktop notifications by spawning `notify-send`, or `osascript` on macOS (rate-limited per
   pane).
 - `config/`: `global.rs` (`config.toml`), `profile.rs`, `scheme.rs` (Tilix JSON, built-ins from `assets/schemes`),
@@ -58,8 +58,9 @@ Top-level modules (`src/`):
   abort on panic, so a decoder crash or hang must only kill the child.
 - `frame.rs`: refresh-capped frame scheduler. `device_events.rs`: turns off winit's raw device events.
   `window_menu.rs`: asks the window manager for its window menu (right click on the empty bar).
-- `macos_quit.rs` (macOS): the app menu's / Dock's Quit runs montty's `quit`. `objc.rs` (macOS): the Objective-C
-  runtime calls for that and `window/titlebar.rs`.
+- `macos_quit.rs` (macOS): the app menu's / Dock's Quit runs montty's `quit`. `macos_tap.rs` (macOS): trackpad touches
+  on winit's view; a three-finger tap is a middle click. `objc.rs` (macOS): the Objective-C runtime calls for those and
+  `window/titlebar.rs`.
 
 `src/window/` files (a `Window` is split across them by concern):
 
@@ -69,7 +70,8 @@ Top-level modules (`src/`):
 - `actions.rs`: key-binding actions (tiling, tabs, scroll, zoom, fullscreen, clipboard, find).
 - `tabs.rs`: pure tab collection; each tab owns a split tree.
 - `bar.rs`: top bar drawing and clicks. `mouse.rs`: mouse routing (modal, toast, bar, find, overlay, dividers, selection).
-- `selection.rs`: mouse selection. `links.rs`: Ctrl+click links. `find.rs`: scrollback search and find bar glue.
+- `selection.rs`: mouse selection. `scrollbar.rs`: dragging a pane's scrollbar. `links.rs`: Ctrl+click links.
+  `find.rs`: scrollback search and find bar glue.
 - `modal/`: menus, panels, prompts, close confirmation (at most one open; it takes all input). `mod.rs` opens and
   routes them, `content.rs` builds what they hold, `paint.rs` draws them.
 - `pane_drag.rs`: drag-to-swap state machine. `sizes.rs`: size labels shown while resizing. `blink.rs`: cursor blink.

@@ -14,6 +14,7 @@ mod marks;
 mod modal;
 mod mouse;
 mod pane_drag;
+mod scrollbar;
 mod selection;
 mod sessions;
 mod sizes;
@@ -710,6 +711,8 @@ impl Window {
         let (window, gl_surface, gl_context, glow) = gl::create(event_loop, attrs)?;
         #[cfg(target_os = "macos")]
         titlebar::keep_bar_presses();
+        #[cfg(target_os = "macos")]
+        crate::macos_tap::enable(&window);
         if let Some((body, tail)) = profile_arg_problem(
             profile_arg.as_deref(),
             profile_arg.as_deref().is_some_and(|p| store.contains(p)),
@@ -848,6 +851,18 @@ impl Window {
 
     pub fn id(&self) -> WindowId {
         self.window.id()
+    }
+
+    /// The window's view (NSView) address on macOS, None elsewhere.
+    pub fn ns_view(&self) -> Option<usize> {
+        ns_view(&self.window)
+    }
+
+    /// A three-finger tap on the trackpad (macOS): a middle click at the pointer.
+    pub fn three_finger_tap(&mut self) {
+        use winit::event::{ElementState, MouseButton};
+        self.on_mouse_input(ElementState::Pressed, MouseButton::Middle);
+        self.on_mouse_input(ElementState::Released, MouseButton::Middle);
     }
 
     pub fn has_pane(&self, id: PaneId) -> bool {
@@ -1903,6 +1918,14 @@ fn watcher_toast(errs: &[String], now: Instant) -> Option<Toast> {
         ToastSource::Watcher,
         now,
     ))
+}
+
+/// The address of the window's view (NSView) on macOS; None elsewhere.
+fn ns_view(w: &winit::window::Window) -> Option<usize> {
+    match w.window_handle().ok()?.as_raw() {
+        RawWindowHandle::AppKit(h) => Some(h.ns_view.as_ptr() as usize),
+        _ => None,
+    }
 }
 
 /// The X11 window id (for the child's `WINDOWID`); None on Wayland.

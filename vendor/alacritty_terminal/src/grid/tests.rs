@@ -388,3 +388,17 @@ fn wrap_cell(c: char) -> Cell {
     cell.flags.insert(Flags::WRAPLINE);
     cell
 }
+
+// montty: scrolling a region that doesn't start at the top while scrolled back must not push
+// the display offset past the history (upstream 32edde84f; a later draw indexed out of bounds).
+#[test]
+fn scroll_region_keeps_display_offset_in_history() {
+    let mut grid = Grid::<Cell>::new(10, 5, 100);
+    grid.scroll_up(&(Line(0)..Line(10)), 2);
+    grid.scroll_display(Scroll::Top);
+    assert_eq!(grid.display_offset(), 2);
+
+    grid.scroll_up(&(Line(2)..Line(10)), 1);
+    assert!(grid.display_offset() <= grid.history_size());
+    assert_eq!(grid.display_iter().count(), 10 * 5);
+}

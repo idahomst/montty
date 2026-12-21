@@ -12,6 +12,8 @@ pub mod launch;
 pub mod layout;
 #[cfg(target_os = "macos")]
 pub mod macos_quit;
+#[cfg(target_os = "macos")]
+pub mod macos_tap;
 pub mod notify;
 #[cfg(target_os = "macos")]
 mod objc;

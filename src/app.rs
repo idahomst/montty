@@ -307,6 +307,17 @@ impl ApplicationHandler<UserEvent> for App {
                     self.quit(el, id, false);
                 }
             }
+            UserEvent::ThreeFingerTap(view) => {
+                let id = (self.windows.iter_mut())
+                    .find(|(_, w)| w.ns_view() == Some(view))
+                    .map(|(id, _)| id);
+                if let Some(id) = id {
+                    self.with_window(el, id, false, |w| {
+                        w.three_finger_tap();
+                        true
+                    });
+                }
+            }
         }
     }
 

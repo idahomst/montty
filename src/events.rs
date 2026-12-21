@@ -24,6 +24,9 @@ pub enum UserEvent {
     ImageLoaded(WindowId, PathBuf, u64, Result<Arc<Rgba8>, String>),
     /// macOS: the app menu's or the Dock's Quit (see `macos_quit`).
     Quit,
+    /// macOS: a three-finger tap on the trackpad over the window whose view (NSView) is at
+    /// this address (see `macos_tap`).
+    ThreeFingerTap(usize),
 }
 
 pub trait EventSink: Send + Sync + 'static {

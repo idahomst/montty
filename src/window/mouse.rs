@@ -1,7 +1,7 @@
 //! Mouse: an open modal takes everything (`modal.rs`), then a click on the
 //! toast dismisses it, then the top bar (`bar.rs`), then the find bar (`find.rs`; a
-//! press on a pane closes it), then the pane overlay's buttons, divider hover/drag,
-//! then selection (`selection.rs`, which also focuses the pane) and wheel scrolling.
+//! press on a pane closes it), then the pane overlay's buttons, the scrollbar
+//! (`scrollbar.rs`), divider hover/drag, then selection (`selection.rs`, which also focuses the pane) and wheel scrolling.
 
 use std::time::Instant;
 
@@ -13,6 +13,7 @@ use winit::window::CursorIcon;
 
 use super::bar::ClickTracker;
 use super::pane_drag::{DragEnd, PaneDrag, drag_threshold};
+use super::scrollbar::ThumbDrag;
 use super::selection::SelectState;
 use super::{PaneFont, Window};
 use crate::clipboard::ClipKind;
@@ -51,6 +52,10 @@ pub(super) struct MouseState {
     held: Held,
     /// The last screen cell reported for motion (motion only on a change).
     last_cell: Option<(PaneId, (usize, usize))>,
+    /// The scrollbar being dragged (`scrollbar.rs`).
+    pub(super) thumb: Option<ThumbDrag>,
+    /// The pane whose scrollbar the pointer is over.
+    pub(super) thumb_hover: Option<PaneId>,
 }
 
 impl MouseState {
@@ -72,13 +77,17 @@ impl MouseState {
         self.drag = None;
         self.pane_drag = None;
         self.select.drag = None;
+        self.thumb = None;
         self.held.clear();
         self.divider_clicks.clear();
     }
 
-    /// A divider drag, a pane drag or a selection drag is on.
+    /// A divider drag, a pane drag, a selection drag or a scrollbar drag is on.
     pub(super) fn dragging(&self) -> bool {
-        self.drag.is_some() || self.pane_drag.is_some() || self.select.drag.is_some()
+        self.drag.is_some()
+            || self.pane_drag.is_some()
+            || self.select.drag.is_some()
+            || self.thumb.is_some()
     }
 
     pub(super) fn pos(&self) -> (i32, i32) {
@@ -180,6 +189,10 @@ impl Window {
             self.selection_motion();
             return;
         }
+        if self.mouse.thumb.is_some() {
+            self.scrollbar_motion();
+            return;
+        }
         // Ctrl (Cmd on macOS) over a link is for montty: the program gets no motion for it
         // (unless a reported button is held).
         self.update_link_hover();
@@ -200,6 +213,7 @@ impl Window {
         }
         self.refresh_overlay();
         self.update_mark_hover();
+        self.update_scrollbar_hover();
     }
 
     pub(super) fn on_cursor_left(&mut self) {
@@ -214,6 +228,7 @@ impl Window {
         self.bar_pointer_left();
         self.refresh_overlay();
         self.update_mark_hover();
+        self.update_scrollbar_hover();
     }
 
     /// Show `icon` as the pointer shape (the OS is told only on a change).
@@ -271,6 +286,7 @@ impl Window {
                 || self.bar_press(button)
                 || (self.find.is_some() && self.find_press(button))
                 || self.overlay_press(button)
+                || (button == MouseButton::Left && self.scrollbar_press())
                 || (button == MouseButton::Left && self.link_press())
                 || self.report_press(button))
         {
@@ -285,7 +301,7 @@ impl Window {
     }
 
     fn mouse_release(&mut self, button: MouseButton) {
-        if self.report_release(button) || button != MouseButton::Left {
+        if self.report_release(button) || button != MouseButton::Left || self.scrollbar_release() {
             return;
         }
         if self.mouse.drag.take().is_some() {

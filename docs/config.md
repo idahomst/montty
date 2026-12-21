@@ -216,7 +216,8 @@ zoom_in = ["Ctrl+plus", "Ctrl+="]
 - Shift+click extends the existing selection to the clicked cell; with no selection it starts one (in a program that
   uses the mouse, see below, it always starts a new one).
 - Releasing a selection copies it to the primary selection (select to primary). Middle click pastes the primary
-  selection into the pane under the pointer and focuses it.
+  selection into the pane under the pointer and focuses it. On macOS a three-finger tap on the trackpad does the same
+  (it is a middle click, as on Linux).
 - `copy` (`Ctrl+Shift+C`) puts the focused pane's selection into the clipboard; with no selection it does nothing.
   `paste` (`Ctrl+Shift+V`) pastes the clipboard and `paste_primary` (`Shift+Insert`) the primary selection into the
   focused pane. `select_all` (`Ctrl+Shift+A`) selects the whole scrollback and screen of the focused pane and also
@@ -289,7 +290,9 @@ If it is already open, the field is focused and its text selected.
 - A bell (`\a`) in a visible pane flashes it briefly (`visual_bell = false` in `config.toml` turns that off). When the window isn't focused, the bell also asks the window
   manager for attention (a taskbar highlight); a bell in a hidden pane only does that.
 - A thin scrollbar appears at a pane's right edge while the pane is scrolled back and for one second after any scroll,
-  then disappears. It is only an indicator: it can't be dragged. A pane with no history never shows it.
+  then disappears. A pane with no history never shows it. While it shows, drag it to scroll: a press anywhere in a
+  strip along the pane's right edge grabs the thumb, and a press beside the thumb first moves it to the pointer. The
+  thumb widens under the pointer.
 
 ### Attention marks
 
