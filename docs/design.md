@@ -230,7 +230,9 @@ trade-off: a logout is cancelled once (see the module comment in `src/macos_quit
   from OSC 7501, OSC 9 or OSC 777, at most once per pane per 10 seconds. It uses the command, not a crate, to keep
   the dependency tree small; whether it pops up or sounds is the desktop's choice.
 - Bell: a visual flash, plus the window's urgency hint when it is not focused.
-- Scrollbar: a thin indicator shown while scrolled back.
+- Scrollbar: a thin overlay shown while scrolled back (and a second after a scroll), so it never takes a column from
+  the grid. While it shows it can be dragged; the grab strip along the pane's edge is wider than the thumb, so a
+  4 px thumb is still easy to hit.
 
 ## 12. Performance architecture
 

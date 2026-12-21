@@ -14,6 +14,7 @@ mod marks;
 mod modal;
 mod mouse;
 mod pane_drag;
+mod scrollbar;
 mod selection;
 mod sessions;
 mod sizes;

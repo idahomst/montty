@@ -289,7 +289,9 @@ If it is already open, the field is focused and its text selected.
 - A bell (`\a`) in a visible pane flashes it briefly (`visual_bell = false` in `config.toml` turns that off). When the window isn't focused, the bell also asks the window
   manager for attention (a taskbar highlight); a bell in a hidden pane only does that.
 - A thin scrollbar appears at a pane's right edge while the pane is scrolled back and for one second after any scroll,
-  then disappears. It is only an indicator: it can't be dragged. A pane with no history never shows it.
+  then disappears. A pane with no history never shows it. While it shows, drag it to scroll: a press anywhere in a
+  strip along the pane's right edge grabs the thumb, and a press beside the thumb first moves it to the pointer. The
+  thumb widens under the pointer.
 
 ### Attention marks
 
