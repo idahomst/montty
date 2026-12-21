@@ -206,7 +206,9 @@ trade-off: a logout is cancelled once (see the module comment in `src/macos_quit
   OSC 52 writes) is exposed; montty adds no emulation of its own.
 - Mouse: drag selects, double-click selects a word, triple-click a line, Alt+drag a block, Shift bypasses a program's
   mouse reporting, selecting copies to PRIMARY, middle click pastes it, right-click opens a pane menu (the four
-  splits, copy, paste) at the pointer, the wheel scrolls (alternate scroll on the alt screen).
+  splits, copy, paste) at the pointer, the wheel scrolls (alternate scroll on the alt screen). On macOS a three-finger
+  tap is a middle click: AppKit reports trackpad touches but no such gesture, so `macos_tap.rs` adds the touch
+  methods to winit's view and `input/tap.rs` recognizes the tap (three fingers, barely moving, up within 350 ms).
 - Ctrl+click (Cmd+click on macOS) on a URL or OSC 8 link opens it with `xdg-open` (`open` on macOS).
 - Kitty keyboard protocol (`kitty_keyboard`, default on): `alacritty_terminal` tracks and answers the flags;
   `input/kitty.rs` encodes keys for all five, so Shift+Enter and other modified keys reach agents distinctly (Claude

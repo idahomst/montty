@@ -3,6 +3,8 @@ pub mod keys;
 pub mod kitty;
 pub mod mouse;
 pub mod paste;
+#[cfg(any(target_os = "macos", test))]
+pub mod tap;
 
 use winit::keyboard::ModifiersState;
 
